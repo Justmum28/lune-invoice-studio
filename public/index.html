@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lune Invoice Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img id="brand-logo" class="brand-logo" alt="Lune Learning Hub logo">
+      <div class="brand-text">
+        <h1>Lune Invoice Studio</h1>
+        <span class="brand-sub">LUNE LEARNING HUB &middot; STEADY PROGRESS</span>
+      </div>
+    </div>
+    <div id="user-area" class="user-area hidden">
+      <img id="user-photo" class="avatar" alt="">
+      <span id="user-name"></span>
+      <button id="sign-out-btn" class="btn btn-ghost" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <!-- Signed-out view -->
+  <main id="signed-out-view" class="signin-wrap">
+    <div class="signin-card">
+      <img id="signin-logo" class="signin-logo" alt="Lune Learning Hub logo">
+      <h2>Lune Invoice Studio</h2>
+      <p class="signin-sub">Create branded Lune Learning Hub invoices in seconds.
+         Download them as an image or PDF, or send them straight to WhatsApp.</p>
+      <button id="sign-in-btn" class="btn btn-google" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        Sign in with Google
+      </button>
+      <p id="config-note" class="note hidden">This studio is not connected to its Firebase project yet.
+         The site owner needs to finish the setup steps in the project README.</p>
+      <p class="signin-foot">Your invoices, numbering and payment details are private to your account.</p>
+    </div>
+  </main>
+
+  <!-- Signed-in view -->
+  <main id="app-view" class="hidden">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="invoice" role="tab" type="button">Invoice</button>
+      <button class="tab" data-tab="history" role="tab" type="button">History</button>
+      <button class="tab" data-tab="settings" role="tab" type="button">Settings</button>
+    </nav>
+
+    <!-- Invoice tab -->
+    <section id="tab-invoice" class="tab-page">
+      <div class="layout">
+        <form id="invoice-form" class="panel form-panel" autocomplete="off">
+          <div class="form-head">
+            <h3>Invoice details</h3>
+            <span id="invoice-number-badge" class="badge">LLH-0001</span>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="f-currency">Currency</label>
+              <select id="f-currency">
+                <option value="GBP" selected>Pounds (GBP &pound;)</option>
+                <option value="USD">Dollars (USD $)</option>
+                <option value="NGN">Naira (NGN &#8358;)</option>
+              </select>
+            </div>
+            <div>
+              <label for="f-issue">Issue date</label>
+              <input id="f-issue" type="date">
+            </div>
+            <div>
+              <label for="f-due">Due date</label>
+              <input id="f-due" type="date">
+            </div>
+          </div>
+
+          <label for="f-billed">Billed to (parent or guardian)</label>
+          <input id="f-billed" type="text" maxlength="80" placeholder="e.g. Mrs Adaeze Okafor">
+
+          <div class="row-head">
+            <label>Learners</label>
+            <button id="add-learner-btn" class="btn btn-small" type="button">+ Add learner</button>
+          </div>
+          <div id="learners-list"></div>
+
+          <div class="row-head">
+            <label>Line items</label>
+            <button id="add-item-btn" class="btn btn-small" type="button">+ Add item</button>
+          </div>
+          <div id="items-list"></div>
+
+          <div class="total-row">
+            <span>Total due</span>
+            <strong id="form-total">&pound;0.00</strong>
+          </div>
+
+          <div class="actions">
+            <button id="download-png-btn" class="btn btn-primary" type="button">Download image</button>
+            <button id="download-pdf-btn" class="btn btn-primary" type="button">Download PDF</button>
+            <button id="whatsapp-btn" class="btn btn-whatsapp" type="button">Send on WhatsApp</button>
+            <button id="new-invoice-btn" class="btn btn-ghost" type="button">New invoice</button>
+          </div>
+          <p id="form-note" class="note"></p>
+        </form>
+
+        <div class="panel preview-panel">
+          <h3>Preview</h3>
+          <div id="preview-scale-wrap" class="preview-scale-wrap">
+            <div id="invoice-preview" class="invoice"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History tab -->
+    <section id="tab-history" class="tab-page hidden">
+      <div class="panel">
+        <h3>Your invoices</h3>
+        <div id="history-list" class="history-list">
+          <p class="note">No invoices yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings tab -->
+    <section id="tab-settings" class="tab-page hidden">
+      <form id="settings-form" class="panel" autocomplete="off">
+        <h3>Payment details</h3>
+        <p class="note">These print on every invoice. The sort code line only appears when a sort code is set.</p>
+        <label for="s-bank">Bank</label>
+        <input id="s-bank" type="text" maxlength="60">
+        <label for="s-account-name">Account name</label>
+        <input id="s-account-name" type="text" maxlength="60">
+        <label for="s-account-number">Account number</label>
+        <input id="s-account-number" type="text" maxlength="30">
+        <label for="s-sort-code">Sort code (optional, UK accounts)</label>
+        <input id="s-sort-code" type="text" maxlength="12" placeholder="Leave empty for Nigerian accounts">
+        <label for="s-next-number">Next invoice number</label>
+        <input id="s-next-number" type="number" min="1" step="1">
+        <button class="btn btn-primary" type="submit">Save settings</button>
+        <p id="settings-note" class="note"></p>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
